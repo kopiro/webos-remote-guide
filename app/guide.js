@@ -30,7 +30,8 @@ const centers = {
   yellow:[97,477],blue:[127,474],netflix:[45,504],prime:[113,504],disney:[45,530],
   rakuten:[113,530],lg_channels:[45,557],alexa:[113,557]
 };
-let control = null, pending = false;
+const pressTimeout = 6000;
+let control = null, pendingPress = null;
 const limit = 12;
 let columns = [[], []], page = 0, activeKey = null, serialized = null, request = null;
 
@@ -52,21 +53,34 @@ function select(row, node) {
 }
 
 async function activate(row) {
-  if (pending || row.enabled === false) return;
+  if (pendingPress || row.enabled === false) return;
   if (!control) { detail.textContent = "Shortcut control unavailable. Restart Magic Mapper."; return; }
-  pending = true;
+  const press = new AbortController();
+  pendingPress = press;
+  const timer = setTimeout(() => {
+    if (pendingPress !== press) return;
+    pendingPress = null;
+    // The mapper may already have dispatched this action. Never retry a press.
+    detail.textContent = "No response. " + row.label + " may have run.";
+    press.abort();
+  }, pressTimeout);
   detail.textContent = "Running · " + row.label;
   try {
     const response = await fetch("http://127.0.0.1:" + control.port + "/press", {
       method: "POST", headers: {"Authorization": "Bearer " + control.token, "Content-Type": "application/json"},
-      body: JSON.stringify(row.key), credentials: "omit", redirect: "error"
+      body: JSON.stringify(row.key), credentials: "omit", redirect: "error", signal: press.signal
     });
+    if (pendingPress !== press) return;
     if (!response.ok) throw new Error("Shortcut unavailable");
     detail.textContent = row.detail || row.label;
   } catch (_) {
+    if (pendingPress !== press) return;
     detail.textContent = "Could not run " + row.label + ".";
     refresh();
-  } finally { pending = false; }
+  } finally {
+    clearTimeout(timer);
+    if (pendingPress === press) pendingPress = null;
+  }
 }
 
 function addHotspot(row, button) {
