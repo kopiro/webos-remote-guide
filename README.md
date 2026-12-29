@@ -58,6 +58,6 @@ The same file accepts a `device` string for the header and a `scripts` object ma
 
 ## Development
 
-Run `python3 -m unittest discover -s tests` to check the mapping exporter.
+Run `python3 -m unittest discover -s tests` to check the mapping exporter. Run `node --test tests/press.test.cjs` to check shortcut timeouts and late replies without a TV.
 
 The remote photograph is from [LG’s MR24GN product gallery](https://www.lg.com/pl/telewizory-i-soundbary/akcesoria/akb76045103/). The button mappings come from [Magic Mapper](https://github.com/andrewfraley/magic_mapper).
